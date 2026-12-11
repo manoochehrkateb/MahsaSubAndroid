@@ -1,4 +1,4 @@
-name: Android release APKs
+name: Android debug APKs
 
 on:
   push:
@@ -34,24 +34,13 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      - name: Configure release signing
-        env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-        run: |
-          test -n "$RELEASE_KEYSTORE_BASE64"
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-
-      - name: Build signed market APKs
+      - name: Build market debug APKs
         shell: bash
-        env:
-          RELEASE_STORE_FILE: ${{ runner.temp }}/release.jks
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        working-directory: MahsaSubCopyAndroid
         run: |
           max_attempts=4
           for attempt in $(seq 1 "$max_attempts"); do
-            if gradle --no-daemon --stacktrace assembleBazaarRelease assembleMyketRelease; then
+            if gradle --no-daemon --stacktrace assembleBazaarDebug assembleMyketDebug; then
               exit 0
             fi
 
@@ -65,14 +54,16 @@ jobs:
             sleep "$delay"
           done
 
-      - name: Upload CafeBazaar APK
+      - name: Upload CafeBazaar debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: mahsa-subscriptions-bazaar-release
-          path: app/build/outputs/apk/bazaar/release/app-bazaar-release.apk
+          name: mahsa-subscriptions-bazaar-debug
+          path: MahsaSubCopyAndroid/app/build/outputs/apk/bazaar/debug/app-bazaar-debug.apk
+          if-no-files-found: error
 
-      - name: Upload Myket APK
+      - name: Upload Myket debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: mahsa-subscriptions-myket-release
-          path: app/build/outputs/apk/myket/release/app-myket-release.apk
+          name: mahsa-subscriptions-myket-debug
+          path: MahsaSubCopyAndroid/app/build/outputs/apk/myket/debug/app-myket-debug.apk
+          if-no-files-found: error
